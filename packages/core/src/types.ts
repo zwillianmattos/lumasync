@@ -114,6 +114,8 @@ export interface LinkStatus {
 
 export interface Live {
   auto: boolean
+  /** Manual look kept over the automatic one until the automatic look or the song changes. */
+  held: boolean
   look: Look
   sceneId: string | null
   blackout: boolean

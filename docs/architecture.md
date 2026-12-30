@@ -43,10 +43,14 @@ Holyrics ou simulador
 - Com "Seguir a cor do slide", o fundo do slide define a luz das músicas sem perfil personalizado. Fundo sem cor usa o perfil automático ou mantém a luz.
 - O telão do mapa mostra a página de slides do plugin do Holyrics, quando há link configurado, ou o texto do slide.
 - Slide vazio, preto ou final mantém a luz atual.
-- Mudança manual de cor, cena ou canal desliga o automático. Intensidade e blackout não desligam.
+- Prioridade: blackout, canais presos, ajuste manual, perfil personalizado, cor do slide, perfil automático.
+- No automático, mudança manual de cor, efeito ou cena vale até a luz automática mudar ou a música trocar.
+- Com o automático desligado, os slides não mudam a luz.
+- Canais presos valem até serem soltos ou o automático ser religado.
+- Intensidade e blackout não afetam o automático.
 - Blackout zera todos os canais, exceto pan e tilt.
 - Alternado e Strobo atuam nos PAR LEDs. Com os PAR apagados, atuam nos grupos acesos.
-- Holyrics sem resposta por 5 segundos no automático ativa a cena Frente do palco.
+- Holyrics sem resposta por 5 segundos no automático, sem ajuste manual, ativa a cena Frente do palco.
 
 ## Entrega
 

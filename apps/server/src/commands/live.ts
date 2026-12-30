@@ -7,7 +7,7 @@ export function liveCommands({ store, live, desk, lyrics }: Context): LiveHandle
   return {
     setAuto: (a) => {
       live.auto = a.on === true
-      if (live.auto) { live.overrides = {}; lyrics.resume() }
+      if (live.auto) { live.overrides = {}; lyrics.resume() } else live.held = false
     },
     setLook: (a) => desk.applyManual(cleanLook({ ...live.look, ...(a.look as object) }), null),
     triggerScene: (a) => {
@@ -22,7 +22,6 @@ export function liveCommands({ store, live, desk, lyrics }: Context): LiveHandle
       live.levels = { ...live.levels, [a.group as Group]: int(a.value, 0, 100, 'Intensidade') }
     },
     setChannel: (a) => {
-      live.auto = false
       live.overrides = { ...live.overrides, [int(a.channel, 1, 512, 'Canal')]: int(a.value, 0, 255, 'Valor') }
     },
     clearChannels: () => { live.overrides = {} },

@@ -9,7 +9,7 @@ export function sceneCommands({ store, live, desk }: Context): Pick<DataHandlers
       const clash = store.db.scenes.find((s) => s.slot === scene.slot && s.id !== scene.id)
       if (clash) throw new Error(`O botão ${scene.slot + 1} já é da cena ${clash.name}`)
       store.db.scenes = [...store.db.scenes.filter((s) => s.id !== scene.id), scene].sort((x, y) => x.slot - y.slot)
-      if (live.sceneId === scene.id) desk.apply(scene.look, scene.id)
+      if (live.sceneId === scene.id) desk.updateScene(scene)
     },
     deleteScene: (a) => {
       if (a.id === NEUTRAL_SCENE) throw new Error('Esta é a cena de segurança e não pode ser apagada')

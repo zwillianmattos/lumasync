@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AutoNotice } from '../../components/AutoNotice.tsx'
 import { BlackoutButton } from '../../components/BlackoutButton.tsx'
 import { Segmented } from '../../components/Segmented.tsx'
 import { useStore } from '../../lib/state.ts'
@@ -21,8 +22,9 @@ export function DeskPage() {
           <h1>Mesa</h1>
           <div className="push"><Segmented label="Página" items={[[0, 'Página 1'], [1, 'Página 2']]} value={page} onPick={setPage} /></div>
         </div>
+        <AutoNotice />
         <ScenePads page={page} />
-        <span className="mute">{active ? `Cena ativa: ${active.name}` : l.auto ? 'O automático está no comando' : 'Cor escolhida à mão'}</span>
+        <span className="mute">{active ? `Cena ativa: ${active.name}` : 'Nenhuma cena ativa'}</span>
       </section>
       <aside className="panel side">
         <Segmented label="Faders" items={[[0, 'Grupos'], [1, 'Canais']]} value={mode} onPick={setMode} />

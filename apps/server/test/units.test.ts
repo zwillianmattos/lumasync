@@ -88,12 +88,12 @@ test('preview hides look changes until its owner ends it', () => {
   const solid = (n: number) => ({ altar: n, par: n, publico: n, fx: 0, speed: 0 })
   const afterFade = 10_000
   const signal = () => [...desk.render(Date.now() + afterFade)]
-  desk.apply(solid(5), null)
+  desk.applyAutomatic(solid(5), null)
   const red = signal()
   desk.startTest('phone', solid(7))
   const white = signal()
   assert.notDeepEqual(white, red)
-  desk.apply(solid(1), null)
+  desk.applyAutomatic(solid(1), null)
   assert.deepEqual(signal(), white)
   assert.equal(desk.endTest('other'), false)
   assert.deepEqual(signal(), white)

@@ -1,3 +1,4 @@
+import { AutoNotice } from '../../components/AutoNotice.tsx'
 import { BlackoutButton } from '../../components/BlackoutButton.tsx'
 import { LookEditor } from '../../components/LookEditor.tsx'
 import { Slider } from '../../components/Slider.tsx'
@@ -12,7 +13,7 @@ export function LiveControls() {
         <span>Automático</span><span className={`switch ${l.auto ? 'on' : ''}`}><i /></span>
       </button>
       {l.testing && <span className="small" style={{ color: '#ffb347' }}>Alguém está testando uma luz no palco. A luz ao vivo volta quando o teste parar.</span>}
-      {!l.auto && <span className="small mute">Manual. O automático volta quando você ligar de novo.</span>}
+      <AutoNotice />
       <LookEditor look={l.look} onChange={(look) => act('setLook', { look })} />
       <div className="card">
         <span style={{ fontSize: 15, fontWeight: 500 }}>Intensidade</span>

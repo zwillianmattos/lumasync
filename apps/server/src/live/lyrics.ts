@@ -34,7 +34,7 @@ export class LyricsFollower {
     const { settings } = this.store.db
     if (settings.holyricsMode === 'simulado') {
       this.live.holyrics = { ok: true, text: 'Simulador ligado' }
-      if (this.neutral) this.resume()
+      if (this.neutral) { this.neutral = false; this.follow() }
       return
     }
     this.live.holyrics = { ok: false, text: 'Conectando' }
@@ -51,7 +51,7 @@ export class LyricsFollower {
 
   checkLost(now: number): void {
     if (!this.lostSince || this.neutral || now - this.lostSince <= LOST_MS) return
-    if (!this.live.auto || !this.store.db.settings.neutralOnLost) return
+    if (!this.live.auto || this.live.held || !this.store.db.settings.neutralOnLost) return
     this.neutral = true
     this.desk.applyNeutral()
     this.changed()
@@ -59,7 +59,9 @@ export class LyricsFollower {
 
   resume(): void {
     this.neutral = false
+    this.live.held = false
     this.follow()
+    this.desk.showAutomatic()
   }
 
   follow(): void {
@@ -68,16 +70,16 @@ export class LyricsFollower {
     const { songs, settings } = this.store.db
     const song = songs.find((s) => s.id === l.song!.id)
     const slideLook = settings.noCue === 'slide' ? lookFromColors(l.slideColors) : null
-    if (slideLook && song?.tag !== 'Personalizada') return this.desk.apply(slideLook, null)
+    if (slideLook && song?.tag !== 'Personalizada') return this.desk.applyAutomatic(slideLook, null)
     if (song && l.block >= 0) {
       const look = effectiveLooks(song.blocks.length, song.cues)[l.block]
-      if (look) return this.desk.apply(look, null)
+      if (look) return this.desk.applyAutomatic(look, null)
       if (settings.noCue === 'gerar') {
         const made = effectiveLooks(song.blocks.length, generateCues(song.id, song.blocks))[l.block]
-        if (made) return this.desk.apply(made, null)
+        if (made) return this.desk.applyAutomatic(made, null)
       }
     }
-    if (slideLook) return this.desk.apply(slideLook, null)
+    if (slideLook) return this.desk.applyAutomatic(slideLook, null)
     if (settings.noCue === 'frente') this.desk.applyNeutral()
   }
 
@@ -104,12 +106,14 @@ export class LyricsFollower {
     const block = song ? findBlock(song.blocks, s.number, s.text) : s.number - 1
     const l = this.live
     if (l.song?.id === s.songId && l.block === block && l.text === s.text && l.blockCount === s.total) return
+    const newSong = l.song?.id !== s.songId
     l.song = { id: s.songId, title: song?.title || s.title }
     l.block = block
     l.blockCount = s.total
     l.text = s.text
     l.nextText = s.nextText
-    this.follow()
+    if (newSong && l.held) this.resume()
+    else this.follow()
     this.changed()
   }
 }
