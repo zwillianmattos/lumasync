@@ -1,0 +1,5 @@
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes in-a{from{opacity:0;transform:translate(-18px,18px)}}
+@keyframes in-b{from{opacity:0;transform:translate(18px,-18px)}}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:.7}}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}

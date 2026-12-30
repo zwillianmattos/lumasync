@@ -1,0 +1,16 @@
+.page{min-height:100dvh;padding:0 32px 32px;display:flex;flex-direction:column}
+.top{min-height:76px;display:flex;align-items:center;gap:32px}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:500;letter-spacing:-.01em}
+.nav{display:flex;gap:6px;font-size:14px;color:var(--mute)}
+.nav a{padding:8px 16px;border-radius:999px}.nav a:hover{color:var(--text)}.nav a.on{background:var(--raised);color:var(--text)}
+.head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.head.out{margin-bottom:16px}
+.push{margin-left:auto}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cols{flex:1;display:flex;gap:16px;align-items:stretch}
+.main{flex:1 1 640px;min-width:0}
+.side{flex:0 0 400px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{border-radius:20px;background:var(--panel);padding:28px;display:flex;flex-direction:column;gap:24px;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+.card{border-radius:18px;background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.tabs{display:none}

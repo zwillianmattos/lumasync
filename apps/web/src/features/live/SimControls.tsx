@@ -1,0 +1,16 @@
+import { Icon } from '../../components/Icon.tsx'
+import { act } from '../../lib/connection.ts'
+import { useStore } from '../../lib/state.ts'
+
+export function SimControls() {
+  const live = useStore((s) => s.live)
+  const db = useStore((s) => s.db)
+  if (db!.settings.holyricsMode !== 'simulado') return null
+  return (
+    <div className="row">
+      <span className="small mute desk">Simulador de slides</span>
+      <button className="btn push" onClick={() => act('simStep', { by: -1 })} disabled={live!.block <= 0}><Icon name="prev" />Anterior</button>
+      <button className="btn" onClick={() => act('simStep', { by: 1 })} disabled={live!.block >= live!.blockCount - 1 && !!live!.song}>Próximo slide<Icon name="next" /></button>
+    </div>
+  )
+}

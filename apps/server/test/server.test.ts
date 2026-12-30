@@ -1,0 +1,195 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer, request, type RequestListener } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { after, before, test } from 'node:test'
+import { WebSocket } from 'ws'
+import { artDmx } from '../src/output/drivers.ts'
+import { startServer, trustedHost } from '../src/server.ts'
+import type { ClientDb, Live } from '@lumasync/core/types.ts'
+
+const dir = mkdtempSync(join(tmpdir(), 'lumasync-'))
+const workerPath = join(import.meta.dirname, '../src/output/worker.ts')
+let server: Awaited<ReturnType<typeof startServer>>
+let c: Awaited<ReturnType<typeof client>>
+
+async function client(port: number) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`)
+  ws.binaryType = 'nodebuffer'
+  let id = 0
+  const wait = new Map<number, (m: { ok: boolean; result: unknown; error: string }) => void>()
+  const me = {
+    ws, db: null as unknown as ClientDb, live: null as unknown as Live, frame: new Uint8Array(512),
+    call: (name: string, args: object = {}) => new Promise<unknown>((ok, fail) => {
+      wait.set(++id, (m) => (m.ok ? ok(m.result) : fail(new Error(m.error))))
+      ws.send(JSON.stringify({ type: 'cmd', id, name, args }))
+    }),
+  }
+  await new Promise<void>((ok, fail) => {
+    ws.on('error', fail)
+    ws.on('message', (data: Buffer, binary) => {
+      if (binary) { me.frame = new Uint8Array(data); return }
+      const m = JSON.parse(String(data))
+      if (m.db) me.db = m.db
+      if (m.live) me.live = m.live
+      if (m.type === 'hello') ok()
+      if (m.type === 'reply') wait.get(m.id)?.(m)
+    })
+  })
+  return me
+}
+async function until(check: () => boolean, what: string, ms = 8000) {
+  const end = Date.now() + ms
+  while (!check()) {
+    if (Date.now() > end) assert.fail(`tempo esgotado: ${what}`)
+    await new Promise((r) => setTimeout(r, 20))
+  }
+}
+
+before(async () => {
+  server = await startServer({ dataDir: dir, uiDir: dir, workerPath, port: 0 })
+  c = await client(server.port)
+})
+after(async () => { c.ws.close(); await server.close() })
+
+test('slide change updates the DMX output', async () => {
+  await c.call('setSettings', { patch: { fade: 'corte' } })
+  await c.call('setMaster', { value: 100 })
+  await c.call('simSong', { id: 'demo-2' })
+  await until(() => c.frame[1] === 0 && c.frame[2] === 200 && c.frame[3] === 255, 'altar ciano')
+  assert.equal(c.live.block, 0)
+  await c.call('simStep', { by: 1 })
+  await c.call('simStep', { by: 1 })
+  await until(() => c.frame[1] === 110 || c.frame[3] === 255 && c.frame[2] === 40, 'altar roxo ou azul')
+  assert.equal(c.live.block, 2)
+})
+
+test('manual change disables auto mode, setAuto resumes it', async () => {
+  await c.call('triggerScene', { id: 'verde' })
+  await until(() => c.live.auto === false && c.frame[2] === 255 && c.frame[1] === 0, 'verde')
+  await c.call('simStep', { by: 1 })
+  assert.equal(c.live.sceneId, 'verde')
+  await c.call('setAuto', { on: true })
+  await until(() => c.live.auto && c.live.sceneId === null && c.live.look.altar === 1, 'volta ao perfil')
+})
+
+test('blackout and channel overrides reach the DMX output', async () => {
+  await c.call('setChannel', { channel: 300, value: 77 })
+  await until(() => c.frame[299] === 77, 'canal 300')
+  await c.call('setBlackout', { on: true })
+  await until(() => c.frame.every((v) => v === 0), 'blackout')
+  await c.call('setBlackout', { on: false })
+  await c.call('clearChannels')
+  await until(() => c.frame[299] === 0 && c.frame.some((v) => v > 0), 'luz de volta')
+})
+
+test('preview ends when its owner disconnects', async () => {
+  const other = await client(server.port)
+  await other.call('preview', { look: { altar: 7, par: 7, publico: 7, fx: 0, speed: 0 } })
+  await until(() => c.live.testing && c.frame[1] === 255 && c.frame[2] === 255 && c.frame[3] === 255, 'branco')
+  other.ws.close()
+  await until(() => !c.live.testing, 'fim do teste')
+})
+
+test('rejects invalid commands', async () => {
+  await assert.rejects(c.call('setMaster', { value: 500 }), /0 a 100/)
+  await assert.rejects(c.call('constructor'), /desconhecido/)
+  await assert.rejects(c.call('importBackup', { text: '{' }), /ilegível/)
+  await assert.rejects(c.call('importBackup', { text: '{"version":1}' }))
+  assert.equal(c.db.fixtures.length, 21)
+})
+
+test('backup omits secrets and can be imported', async () => {
+  await c.call('setSettings', { patch: { holyricsToken: 'segredo' } })
+  const text = JSON.stringify(await c.call('getBackup'))
+  assert.ok(!text.includes('segredo') && !text.includes(`"${c.db.settings.pin}"`))
+  assert.equal(c.db.settings.holyricsToken, '')
+  await c.call('importBackup', { text })
+  assert.equal(c.db.songs.length, 8)
+})
+
+test('restarts the output process after a crash', async () => {
+  const child = (server.controller as unknown as { output: { child: { kill: (s: string) => void; pid: number } } }).output
+  const pid = child.child.pid
+  child.child.kill('SIGKILL')
+  await until(() => child.child.pid !== pid && c.live.output.ok, 'processo novo')
+  c.frame = new Uint8Array(512)
+  await until(() => c.frame.some((v) => v > 0), 'sinal de volta')
+})
+
+test('Holyrics sync, slide change and connection loss', async () => {
+  let current: object | null = null
+  const seen: string[] = []
+  const answer: RequestListener = (req, res) => {
+    let body = ''
+    req.on('data', (d) => { body += d }).on('end', () => {
+      const url = new URL(req.url!, 'http://x')
+      seen.push(url.pathname)
+      if (url.searchParams.get('token') !== 'abc') return res.end(JSON.stringify({ status: 'error', error: 'invalid token' }))
+      const slides = [{ number: 1, text: 'um' }, { number: 2, text: 'dois' }, { number: 3, text: 'um' }]
+      if (url.pathname.endsWith('GetSongs')) return res.end(JSON.stringify({ status: 'ok', data: [{ id: '9', title: 'Real', artist: 'X', slides: slides.slice(0, 2), order: '1,2,1' }] }))
+      res.end(JSON.stringify({ status: 'ok', data: current && { ...current, ...(JSON.parse(body).include_slides ? { slides } : {}) } }))
+    })
+  }
+  const fake = createServer(answer)
+  await new Promise<void>((ok) => fake.listen(0, '127.0.0.1', ok))
+  const holyricsHost = `127.0.0.1:${(fake.address() as AddressInfo).port}`
+  await c.call('setSettings', { patch: { holyricsMode: 'real', holyricsHost, holyricsToken: 'errado' } })
+  await assert.rejects(c.call('testHolyrics'), /Token recusado/)
+  await c.call('setSettings', { patch: { holyricsToken: 'abc' } })
+  assert.equal(await c.call('syncSongs'), 1)
+  const look = (n: number) => ({ altar: n, par: n, publico: -1, fx: 0, speed: 50 })
+  await c.call('saveSong', { id: '9', cues: { 0: look(5), 1: look(0) } })
+  await c.call('setAuto', { on: true })
+  current = { id: 'p1', song_id: '9', type: 'song', name: 'Real', slide_number: 2, total_slides: 3, slide_type: 'default' }
+  await until(() => c.live.text === 'dois' && c.frame[1] === 255 && c.frame[2] === 0, 'vermelho no slide 2')
+  current = { ...current, slide_type: 'blank' }
+  await new Promise((r) => setTimeout(r, 400))
+  assert.equal(c.live.look.altar, 0)
+  fake.closeAllConnections()
+  fake.close()
+  await until(() => c.live.sceneId === 'frente-do-palco' && !c.live.holyrics.ok, 'cena neutra', 12000)
+
+  current = { ...current, slide_type: 'default' }
+  const moved = createServer(answer)
+  await new Promise<void>((ok) => moved.listen(0, '127.0.0.1', ok))
+  await c.call('setSettings', { patch: { holyricsHost: `127.0.0.1:${(moved.address() as AddressInfo).port}` } })
+  await until(() => c.live.holyrics.ok && c.live.look.altar === 0, 'luz da música após reconectar')
+  moved.closeAllConnections()
+  moved.close()
+  await c.call('setSettings', { patch: { holyricsMode: 'simulado' } })
+})
+
+test('persists data and recovers from a corrupt file', async () => {
+  const d = mkdtempSync(join(tmpdir(), 'lumasync-'))
+  const open = () => startServer({ dataDir: d, uiDir: d, workerPath, port: 0 })
+  let s = await open()
+  let k = await client(s.port)
+  await k.call('favSong', { id: 'demo-8', on: true })
+  await s.close()
+  s = await open(); k = await client(s.port)
+  assert.ok(k.db.songs.find((x) => x.id === 'demo-8')!.favorite)
+  await s.close()
+  writeFileSync(join(d, 'lumasync.json'), '{"version":')
+  s = await open(); k = await client(s.port)
+  assert.ok(k.db.songs.find((x) => x.id === 'demo-8')!.favorite)
+  await s.close()
+  JSON.parse(readFileSync(join(d, 'lumasync.json'), 'utf8'))
+})
+
+test('rejects foreign origins, foreign hosts and path traversal', async () => {
+  const refused = (opts: object) => new Promise((ok) => new WebSocket(`ws://127.0.0.1:${server.port}/ws`, opts).on('error', ok).on('open', () => ok(null)))
+  assert.ok(await refused({ origin: 'http://evil.example' }))
+  assert.ok(await refused({ headers: { Host: 'evil.example' } }))
+  assert.ok(trustedHost('192.168.0.10:8080') && trustedHost('localhost:8080') && !trustedHost('evil.example:8080'))
+  const code = await new Promise((ok) => request({ port: server.port, host: '127.0.0.1', path: '/..%2flumasync.json' }, (r) => ok(r.statusCode)).end())
+  assert.notEqual(code, 200)
+})
+
+test('Art-Net packet', () => {
+  const p = artDmx(new Uint8Array(512).fill(9), 3)
+  assert.equal(p.length, 530)
+  assert.deepEqual([...p.slice(0, 18)], [65, 114, 116, 45, 78, 101, 116, 0, 0, 0x50, 0, 14, 3, 0, 0, 0, 2, 0])
+})

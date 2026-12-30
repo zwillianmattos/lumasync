@@ -1,0 +1,2 @@
+.dmx{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px;font-size:11px}
+.dmx span{padding:4px 2px;border-radius:5px;background:var(--card);text-align:center;color:#a3adb8}.dmx b{display:block;font-size:12px;color:var(--text);font-weight:500}

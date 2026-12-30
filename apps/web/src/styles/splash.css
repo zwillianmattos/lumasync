@@ -1,0 +1,4 @@
+.splash{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;position:relative}
+.splash svg{width:150px;height:150px}.splash .a{animation:in-a .9s cubic-bezier(.2,.8,.2,1) both}.splash .b{animation:in-b .9s .25s cubic-bezier(.2,.8,.2,1) both}
+.glow{position:absolute;width:360px;height:360px;margin-top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(143,224,42,.35),transparent 65%);animation:pulse 2.4s ease-in-out infinite}
+.bar{width:220px;height:4px;border-radius:2px;background:var(--raised);overflow:hidden}.bar i{display:block;width:40%;height:100%;border-radius:2px;background:var(--accent);animation:load 1.6s ease-in-out infinite}

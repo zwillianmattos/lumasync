@@ -1,0 +1,16 @@
+{
+  "name": "@lumasync/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.ts": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc && tsc -p test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  }
+}
