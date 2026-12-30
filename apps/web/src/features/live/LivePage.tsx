@@ -25,7 +25,7 @@ export function LivePage() {
         {event && <EventSongs event={event} />}
         {l.song ? (
           <div>
-            <div className="lyric" aria-live="polite">{l.text || 'Slide sem texto'}</div>
+            <div className={`lyric ${emulating ? 'on-stage' : ''}`} aria-live="polite">{l.text || 'Slide sem texto'}</div>
             {l.nextText && <div className="next">Próximo: {l.nextText}</div>}
           </div>
         ) : <span className="mute">{sim ? 'Toque numa música para começar.' : 'Abra uma música no Holyrics.'}</span>}
@@ -35,7 +35,7 @@ export function LivePage() {
           </div>
         )}
         <SimControls />
-        {emulating && <Stage fixtures={db!.fixtures} read={(f) => decodeFixture(currentFrame(), f, f.address)} />}
+        {emulating && <Stage live fixtures={db!.fixtures} read={(f) => decodeFixture(currentFrame(), f, f.address)} />}
       </section>
       <LiveControls />
     </main>

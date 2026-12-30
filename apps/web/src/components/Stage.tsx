@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { TYPE_NAMES, type LightState } from '@lumasync/core/light.ts'
 import type { Fixture, FixtureType } from '@lumasync/core/types.ts'
 import { LightShape } from './LightShape.tsx'
+import { StageScreen } from './StageScreen.tsx'
 
 const GLOW: Record<FixtureType, number> = { altar: 95, par: 55, publico: 110, outra: 60 }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -10,6 +11,8 @@ interface StageProps {
   fixtures: Fixture[]
   /** Called at about 20 Hz. */
   read: (f: Fixture, t: number) => LightState
+  /** Shows the current slide on the screen. */
+  live?: boolean
   selected?: string
   onSelect?: (id: string) => void
   onMove?: (id: string, x: number, y: number) => Promise<unknown>
@@ -46,7 +49,7 @@ function useStagePaint(svg: RefObject<SVGSVGElement | null>, fixtures: Fixture[]
   }, [fixtures])
 }
 
-export function Stage({ fixtures, read, selected, onSelect, onMove }: StageProps) {
+export function Stage({ fixtures, read, live, selected, onSelect, onMove }: StageProps) {
   const svg = useRef<SVGSVGElement>(null)
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(null)
   const [unsaved, setUnsaved] = useState<Record<string, { x: number; y: number }>>({})
@@ -74,7 +77,7 @@ export function Stage({ fixtures, read, selected, onSelect, onMove }: StageProps
         <g fill="none" stroke="#2a313b" strokeWidth="1.2"><rect x="180" y="70" width="640" height="490" />
           <path d="M0 0L180 70M1000 0L820 70M0 600L180 560M1000 600L820 560M250 0L340 70M500 0V70M750 0L660 70" />
           <rect x="236" y="312" width="528" height="10" stroke="#3a4350" /><rect x="320" y="372" width="360" height="176" stroke="#3a4350" /></g>
-        <text x="500" y="465" textAnchor="middle" fontSize="14" fill="#8a94a0">Telão</text>
+        {live ? <StageScreen /> : <text x="500" y="465" textAnchor="middle" fontSize="14" fill="#8a94a0">Telão</text>}
         {fixtures.map((f, i) => {
           const at = unsaved[f.id] ?? f
           const p = drag?.id === f.id ? drag : at

@@ -26,7 +26,7 @@ export function EmulatorPage() {
         <div className="head"><h1>Emulador</h1><span className="mute small">Mostra o sinal DMX que sai do programa, como as luzes receberiam</span></div>
         {wrong.length > 0 && <div className="banner" style={{ margin: 0 }}>Endereço da luz diferente do Palco: {wrong.join(', ')}.</div>}
         <SimControls />
-        <Stage fixtures={list} selected={f?.id} onSelect={setSel} read={(x) => decodeFixture(currentFrame(), x, physicalAddress(x.id))} />
+        <Stage live fixtures={list} selected={f?.id} onSelect={setSel} read={(x) => decodeFixture(currentFrame(), x, physicalAddress(x.id))} />
         <DmxTable usedChannels={usedChannels} />
       </section>
       <aside className="side">

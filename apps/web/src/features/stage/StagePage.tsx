@@ -23,7 +23,7 @@ export function StagePage() {
           <a href="#/palco/nova" className="btn primary push">Adicionar luz</a>
         </div>
         {problems.length > 0 && <div className="banner" style={{ margin: 0 }}>{problems.slice(0, 3).join('. ')}.{problems.length > 3 ? ` E mais ${problems.length - 3}.` : ''}</div>}
-        <Stage fixtures={list} selected={f?.id} onSelect={setSel} read={(x) => decodeFixture(currentFrame(), x, x.address)}
+        <Stage live fixtures={list} selected={f?.id} onSelect={setSel} read={(x) => decodeFixture(currentFrame(), x, x.address)}
           onMove={(id, x, y) => act('updateFixture', { fixture: { ...list.find((l) => l.id === id)!, x, y } })} />
       </section>
       <aside className="side">
