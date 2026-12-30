@@ -13,8 +13,8 @@ export function SimControls() {
         <option value="" disabled>Escolher música</option>
         {db!.songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
       </select>
-      <button className="btn" onClick={() => act('simStep', { by: -1 })} disabled={live!.block <= 0}><Icon name="prev" />Anterior</button>
-      <button className="btn" onClick={() => act('simStep', { by: 1 })} disabled={live!.block >= live!.blockCount - 1 && !!live!.song}>Próximo slide<Icon name="next" /></button>
+      <button className="icon" aria-label="Slide anterior" title="Slide anterior" onClick={() => act('simStep', { by: -1 })} disabled={live!.block <= 0}><Icon name="prev" /></button>
+      <button className="icon" aria-label="Próximo slide" title="Próximo slide" onClick={() => act('simStep', { by: 1 })} disabled={live!.block >= live!.blockCount - 1 && !!live!.song}><Icon name="next" /></button>
     </div>
   )
 }

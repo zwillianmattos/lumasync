@@ -24,8 +24,8 @@ export function LivePage() {
         </div>
         {event && <EventSongs event={event} />}
         {l.song ? (
-          <div>
-            <div className={`lyric ${emulating ? 'on-stage' : ''}`} aria-live="polite">{l.text || 'Slide sem texto'}</div>
+          <div className={emulating ? 'on-stage' : undefined}>
+            <div className="lyric" aria-live="polite">{l.text || 'Slide sem texto'}</div>
             {l.nextText && <div className="next">Próximo: {l.nextText}</div>}
           </div>
         ) : <span className="mute">{sim ? 'Toque numa música para começar.' : 'Abra uma música no Holyrics.'}</span>}
