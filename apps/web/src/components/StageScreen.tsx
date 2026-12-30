@@ -3,7 +3,7 @@ import { useStore } from '../lib/state.ts'
 const BOX = { x: 320, y: 372, width: 360, height: 176 }
 const PADDING = 14
 const MIN_FONT = 9
-const MAX_FONT = 30
+const MAX_FONT = 18
 const LINE_HEIGHT = 1.25
 /** Average glyph width, in em. */
 const GLYPH = 0.6
