@@ -23,3 +23,5 @@ export function toast(text: string, bad = false): void {
   setState({ toast: { text, bad } })
   toastTimer = window.setTimeout(() => setState({ toast: null }), bad ? 5000 : 2600)
 }
+
+export const useEmulating = (): boolean => useStore((s) => s.db?.settings.output === 'emulador')

@@ -2,7 +2,7 @@ import { decodeFixture } from '@lumasync/core/light.ts'
 import { Stage } from '../../components/Stage.tsx'
 import { currentFrame } from '../../lib/connection.ts'
 import { upcomingEvents } from '../../lib/events.ts'
-import { useStore } from '../../lib/state.ts'
+import { useEmulating, useStore } from '../../lib/state.ts'
 import { EventSongs } from './EventSongs.tsx'
 import { LiveControls } from './LiveControls.tsx'
 import { SimControls } from './SimControls.tsx'
@@ -10,6 +10,7 @@ import { SimControls } from './SimControls.tsx'
 export function LivePage() {
   const db = useStore((s) => s.db)
   const live = useStore((s) => s.live)
+  const emulating = useEmulating()
   const l = live!
   const [event] = upcomingEvents(db!.events)
   const sim = db!.settings.holyricsMode === 'simulado'
@@ -34,7 +35,7 @@ export function LivePage() {
           </div>
         )}
         <SimControls />
-        <Stage fixtures={db!.fixtures} read={(f) => decodeFixture(currentFrame(), f, f.address)} />
+        {emulating && <Stage fixtures={db!.fixtures} read={(f) => decodeFixture(currentFrame(), f, f.address)} />}
       </section>
       <LiveControls />
     </main>
