@@ -132,13 +132,20 @@ export function cleanHost(v: unknown): string {
   return s
 }
 
+/** Web page address without credentials, or empty. */
+export function cleanViewUrl(v: unknown): string {
+  const s = str(v, 500, 'Link dos slides').trim()
+  if (s && !/^https?:\/\/[a-z0-9._-]+(:\d{1,5})?([/?#][^\s]*)?$/i.test(s)) throw new Error('Link dos slides inválido. Copie o link da janela do plugin do Holyrics')
+  return s
+}
+
 export function cleanSettings(v: unknown): Settings {
   const o = obj(v, 'Configurações')
   const pin = str(o.pin, 8, 'PIN')
   if (!/^\d{4,8}$/.test(pin)) throw new Error('O PIN precisa ter de 4 a 8 números')
   return {
     holyricsMode: oneOf(o.holyricsMode, ['simulado', 'real'] as const, 'Holyrics'), holyricsHost: cleanHost(o.holyricsHost),
-    holyricsToken: str(o.holyricsToken, 300, 'Token').trim(), output: oneOf(o.output, ['emulador', 'artnet'] as const, 'Saída'),
+    holyricsToken: str(o.holyricsToken, 300, 'Token').trim(), holyricsViewUrl: cleanViewUrl(o.holyricsViewUrl ?? ''), output: oneOf(o.output, ['emulador', 'artnet'] as const, 'Saída'),
     artnetHost: cleanHost(o.artnetHost).split(':')[0], pinEnabled: o.pinEnabled === true, pin,
     fade: oneOf(o.fade, ['corte', 'suave'] as const, 'Transição'), noCue: oneOf(o.noCue, ['manter', 'gerar', 'slide', 'frente'] as const, 'Sem cena'),
     maxIntensity: int(o.maxIntensity, 0, 100, 'Intensidade'), neutralOnLost: o.neutralOnLost === true, confirmBlackout: o.confirmBlackout === true,

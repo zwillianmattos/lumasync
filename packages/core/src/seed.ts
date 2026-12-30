@@ -57,7 +57,7 @@ export function seedDb(pin: string, today = new Date()): Db {
     version: 1, fixtures: patch, scenes, songs,
     events: [{ id: 'demo-evento', name: 'Evento de demonstração', date: isoDate(today), songIds: songs.slice(0, 6).map((s) => s.id), model: false }],
     settings: {
-      holyricsMode: 'simulado', holyricsHost: '127.0.0.1:8091', holyricsToken: '', output: 'emulador', artnetHost: '255.255.255.255',
+      holyricsMode: 'simulado', holyricsHost: '127.0.0.1:8091', holyricsToken: '', holyricsViewUrl: '', output: 'emulador', artnetHost: '255.255.255.255',
       pinEnabled: true, pin, fade: 'suave', noCue: 'manter', maxIntensity: 100, neutralOnLost: true, confirmBlackout: false,
     },
     physical: Object.fromEntries(patch.map((f) => [f.id, f.address])),

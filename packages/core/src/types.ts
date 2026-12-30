@@ -83,6 +83,8 @@ export interface Settings {
   holyricsMode: 'simulado' | 'real'
   holyricsHost: string
   holyricsToken: string
+  /** Page that mirrors the slides, from the Holyrics plugin. Empty when unused. */
+  holyricsViewUrl: string
   output: 'emulador' | 'artnet'
   artnetHost: string
   pinEnabled: boolean

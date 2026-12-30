@@ -21,12 +21,14 @@ export function ConnectionsSection() {
   const s = db!.settings
   const [host, setHost] = useState(s.holyricsHost)
   const [token, setToken] = useState('')
+  const [viewUrl, setViewUrl] = useState(s.holyricsViewUrl)
   const [artnetHost, setArtnetHost] = useState(s.artnetHost)
   useEffect(() => setHost(s.holyricsHost), [s.holyricsHost])
+  useEffect(() => setViewUrl(s.holyricsViewUrl), [s.holyricsViewUrl])
   useEffect(() => setArtnetHost(s.artnetHost), [s.artnetHost])
 
   const saveHolyrics = async () => {
-    if (!(await saveSettings({ holyricsHost: host, ...(token ? { holyricsToken: token } : {}) }))) return
+    if (!(await saveSettings({ holyricsHost: host, holyricsViewUrl: viewUrl, ...(token ? { holyricsToken: token } : {}) }))) return
     setToken('')
     try { toast(await call('testHolyrics')) } catch (e) { toast((e as Error).message, true) }
   }
@@ -47,7 +49,11 @@ export function ConnectionsSection() {
           <label className="field">Token do API Server
             <input className="in" type="password" autoComplete="off" placeholder={info!.hasToken ? 'Token salvo. Digite para trocar' : 'Cole o token'} value={token} onChange={(e) => setToken(e.target.value)} />
           </label>
-          <span className="small mute">No Holyrics, ligue o API Server e crie um token com permissão para GetCurrentPresentation e GetSongs.</span>
+          <span className="small mute">No Holyrics, ligue o API Server e crie um token com permissão para GetCurrentPresentation, GetSongs, GetCurrentBackground e GetColorMap.</span>
+          <label className="field">Link dos slides para o telão (opcional)
+            <input className="in" inputMode="url" autoComplete="off" placeholder="http://192.168.0.10:porta/..." value={viewUrl} onChange={(e) => setViewUrl(e.target.value)} />
+          </label>
+          <span className="small mute">No Holyrics, abra Ferramentas, Plugin Holyrics, inicie o servidor e copie o link que mostra os slides. Sem link, o telão mostra só a letra.</span>
           <button className="btn">Salvar e testar</button>
         </form>
       )}

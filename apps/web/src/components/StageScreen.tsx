@@ -19,11 +19,24 @@ function fitFont(text: string): number {
   return MIN_FONT
 }
 
-/** Projection screen with the current slide. */
+/** Viewport width of the embedded page, scaled down to the screen. */
+const PAGE_WIDTH = 1280
+const PAGE_SCALE = BOX.width / PAGE_WIDTH
+
+/** Projection screen with the Holyrics slide page or the current slide text. */
 export function StageScreen() {
   const text = useStore((s) => s.live?.text ?? '')
   const colors = useStore((s) => s.live?.slideColors)
   const followsSlide = useStore((s) => s.db?.settings.noCue === 'slide')
+  const viewUrl = useStore((s) => (s.db?.settings.holyricsMode === 'real' && s.live?.holyrics.ok ? s.db.settings.holyricsViewUrl : ''))
+  if (viewUrl) {
+    return (
+      <foreignObject {...BOX} pointerEvents="none">
+        <iframe className="stage-page" title="Slide do Holyrics" src={viewUrl} tabIndex={-1} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer"
+          style={{ width: PAGE_WIDTH, height: BOX.height / PAGE_SCALE, transform: `scale(${PAGE_SCALE})` }} />
+      </foreignObject>
+    )
+  }
   if (!text) return <text x="500" y="465" textAnchor="middle" fontSize="14" fill="#8a94a0">Telão</text>
   const background = followsSlide && colors?.length
     ? `linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),linear-gradient(90deg,${[...colors, colors[0]].slice(0, Math.max(2, colors.length)).join()})`

@@ -6,7 +6,7 @@ import { seedDb } from '../src/seed.ts'
 import { lookFromColors } from '../src/slide-color.ts'
 import { effectiveLooks, findBlock, generateCues, remapCues, sameBlocks, splitLyrics } from '../src/songs.ts'
 import type { Look } from '../src/types.ts'
-import { cleanColorMap, cleanDb, cleanHost, cleanLook } from '../src/validate.ts'
+import { cleanColorMap, cleanDb, cleanHost, cleanLook, cleanViewUrl } from '../src/validate.ts'
 
 const red: Look = { altar: 0, par: 0, publico: -1, fx: 0, speed: 50 }
 const blue: Look = { altar: 3, par: 3, publico: -1, fx: 0, speed: 50 }
@@ -106,4 +106,13 @@ test('maps slide colours to the palette', () => {
   assert.equal(lookFromColors(['#ffffff', '#808080', '#000000', '#0a0000']), null)
   assert.equal(lookFromColors([]), null)
   assert.deepEqual(cleanColorMap([{ hex: '0000FF' }, { hex: 'x' }, null, { hex: '#00ff00' }]), ['#0000ff', '#00ff00'])
+})
+
+test('slide page link: valid addresses only, optional in saved data', () => {
+  assert.equal(cleanViewUrl(' http://192.168.0.10:7575/a/b?x=1 '), 'http://192.168.0.10:7575/a/b?x=1')
+  assert.equal(cleanViewUrl(''), '')
+  for (const bad of ['javascript:alert(1)', 'file:///etc/hosts', 'http://user:pw@host/', 'http://a b']) assert.throws(() => cleanViewUrl(bad))
+  const old = JSON.parse(JSON.stringify(db))
+  delete old.settings.holyricsViewUrl
+  assert.equal(cleanDb(old).settings.holyricsViewUrl, '')
 })

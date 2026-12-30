@@ -41,6 +41,7 @@ Holyrics ou simulador
 - Bloco sem luz própria herda a do bloco anterior.
 - O slide é localizado pelo texto e, depois, pelo número.
 - Com "Seguir a cor do slide", o fundo do slide define a luz das músicas sem perfil personalizado. Fundo sem cor usa o perfil automático ou mantém a luz.
+- O telão do mapa mostra a página de slides do plugin do Holyrics, quando há link configurado, ou o texto do slide.
 - Slide vazio, preto ou final mantém a luz atual.
 - Mudança manual de cor, cena ou canal desliga o automático. Intensidade e blackout não desligam.
 - Blackout zera todos os canais, exceto pan e tilt.
