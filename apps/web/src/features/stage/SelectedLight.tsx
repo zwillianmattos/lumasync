@@ -7,9 +7,9 @@ export function SelectedLight({ fixture: f, index }: { fixture: Fixture; index: 
   const facts = [['Endereço', pad3(f.address)], ['Modo', `${f.channels.length} canais`], ['Saída', f.output ?? '?']]
   return (
     <div className="panel" style={{ background: '#ecffc4', color: '#111418', padding: 22, gap: 18 }}>
-      <div className="row" style={{ alignItems: 'baseline', gap: 12 }}>
-        <span style={{ fontSize: 56, fontWeight: 300, lineHeight: 1 }}>{String(index + 1).padStart(2, '0')}</span>
-        <span style={{ fontSize: 22, fontWeight: 500 }}>{TYPE_NAMES[f.type]}</span>
+      <div>
+        <span style={{ fontSize: 34, fontWeight: 500, lineHeight: 1.1 }}>Luz nº {index + 1}</span>
+        <span style={{ display: 'block', fontSize: 16, color: '#4b5563' }}>{TYPE_NAMES[f.type]}</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, fontSize: 13, color: '#4b5563' }}>
         {facts.map(([n, v]) => <span key={n}>{n}<b style={{ display: 'block', fontSize: 17, fontWeight: 500, color: '#111418' }}>{v}</b></span>)}

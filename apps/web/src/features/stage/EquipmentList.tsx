@@ -16,7 +16,7 @@ export function EquipmentList({ fixtures, selected, onSelect }: { fixtures: Fixt
             <div className="row" style={{ minHeight: 56, gap: 14, flexWrap: 'nowrap' }}>
               <LightIcon type={t} color="#c8ff1e" size={44} />
               <span style={{ fontSize: 15, fontWeight: 500 }}>
-                {TYPE_NAMES[t]}<span className="small mute" style={{ display: 'block', fontWeight: 400 }}>{ofType.length} · saída {outputs}{t === 'par' ? ' · também faz strobo' : ''}</span>
+                {TYPE_NAMES[t]}<span className="small mute" style={{ display: 'block', fontWeight: 400 }}>{ofType.length} {ofType.length === 1 ? 'luz' : 'luzes'} · saída {outputs}{t === 'par' ? ' · também faz strobo' : ''}</span>
               </span>
             </div>
             <div className="row" role="group" aria-label={TYPE_NAMES[t]}>
