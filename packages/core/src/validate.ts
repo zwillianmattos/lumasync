@@ -1,4 +1,5 @@
 import type { Cues, Db, Fixture, Look, LumaEvent, Role, Scene, Settings, Song } from './types.ts'
+import { splitLyrics } from './songs.ts'
 import { ROLES, SCENE_SLOTS } from './types.ts'
 
 type Raw = Record<string, unknown>
@@ -98,6 +99,15 @@ export function cleanHolyricsSong(v: unknown): Pick<Song, 'id' | 'title' | 'arti
     id: songId, title: clip(o.title, MAX_TITLE_LENGTH) || 'Sem título', artist: clip(o.artist, MAX_TITLE_LENGTH),
     blocks: (order.length ? order.map((n) => slides[n - 1]) : slides).slice(0, MAX_BLOCKS),
   }
+}
+
+export function cleanNewSong(v: unknown): Pick<Song, 'title' | 'artist' | 'blocks'> {
+  const o = obj(v, 'Música')
+  const blocks = splitLyrics(str(o.lyrics, 100_000, 'Letra'), int(o.linesPerSlide, 1, 8, 'Linhas por slide'))
+  if (!blocks.length) throw new Error('Cole a letra da música')
+  if (blocks.length > MAX_BLOCKS) throw new Error(`O limite é de ${MAX_BLOCKS} slides`)
+  if (blocks.some((b) => b.length > MAX_BLOCK_LENGTH)) throw new Error('Há um slide longo demais')
+  return { title: name(o.title, 'Música'), artist: str(o.artist, MAX_TITLE_LENGTH, 'Artista').trim(), blocks }
 }
 
 export function cleanEvent(v: unknown): LumaEvent {

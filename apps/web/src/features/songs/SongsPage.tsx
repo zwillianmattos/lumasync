@@ -25,9 +25,9 @@ export function SongsPage() {
         <div className="push"><Segmented label="Filtro" items={[['fav', 'Favoritas'], ['sem', 'Sem perfil'], ['todas', 'Todas']]} value={tab} onPick={setTab} /></div>
         <input className="in" style={{ maxWidth: 280 }} placeholder="Buscar música" aria-label="Buscar música" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn" disabled={busy} onClick={() => run('generateAll', (n) => (n ? `${n} perfis gerados` : 'Todas já têm perfil'))}>Gerar automático para todas</button>
-        {db!.settings.holyricsMode === 'real' && (
-          <button className="btn primary" disabled={busy} onClick={() => run('syncSongs', (n) => `${n} músicas lidas do Holyrics`)}>{busy ? 'Buscando' : 'Buscar do Holyrics'}</button>
-        )}
+        {db!.settings.holyricsMode === 'real'
+          ? <button className="btn primary" disabled={busy} onClick={() => run('syncSongs', (n) => `${n} músicas lidas do Holyrics`)}>{busy ? 'Buscando' : 'Buscar do Holyrics'}</button>
+          : <a href="#/musicas/nova" className="btn primary">Nova música</a>}
       </div>
       <div className="grid">{list.slice(0, LIMIT).map((s) => <SongCard key={s.id} song={s} />)}</div>
       {!list.length && <span className="mute">Nenhuma música aqui.</span>}

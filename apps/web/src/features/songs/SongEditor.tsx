@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { colorHex } from '@lumasync/core/light.ts'
 import { DEFAULT_LOOK } from '@lumasync/core/seed.ts'
 import type { Cues, Song } from '@lumasync/core/types.ts'
+import { ConfirmButton } from '../../components/ConfirmButton.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import { useStageTest } from '../../lib/useStageTest.tsx'
 import { BlockList } from './BlockList.tsx'
@@ -17,9 +18,10 @@ interface Props {
   onChange: (c: Cues) => void
   onCopy: (from: string) => void
   onSave: () => void
+  onDelete: () => void
 }
 
-export function SongEditor({ song, cues, dirty, copySources, onChange, onCopy, onSave }: Props) {
+export function SongEditor({ song, cues, dirty, copySources, onChange, onCopy, onSave, onDelete }: Props) {
   const { blocks } = song
   const editor = useBlockEditor(blocks, cues, onChange)
   const { look, looks, selected, select } = editor
@@ -36,6 +38,7 @@ export function SongEditor({ song, cues, dirty, copySources, onChange, onCopy, o
           <option value="">Copiar de outra música</option>
           {copySources.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
         </select>
+        <ConfirmButton ask="Apagar mesmo?" onYes={onDelete}>Apagar</ConfirmButton>
         {test}
         <button className="btn primary" onClick={onSave}>Salvar</button>
       </div>

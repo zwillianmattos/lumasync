@@ -9,7 +9,11 @@ export function SimControls() {
   return (
     <div className="row">
       <span className="small mute desk">Simulador de slides</span>
-      <button className="btn push" onClick={() => act('simStep', { by: -1 })} disabled={live!.block <= 0}><Icon name="prev" />Anterior</button>
+      <select className="in push" style={{ width: 210 }} aria-label="Música do simulador" value={live!.song?.id ?? ''} onChange={(e) => act('simSong', { id: e.target.value })}>
+        <option value="" disabled>Escolher música</option>
+        {db!.songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+      </select>
+      <button className="btn" onClick={() => act('simStep', { by: -1 })} disabled={live!.block <= 0}><Icon name="prev" />Anterior</button>
       <button className="btn" onClick={() => act('simStep', { by: 1 })} disabled={live!.block >= live!.blockCount - 1 && !!live!.song}>Próximo slide<Icon name="next" /></button>
     </div>
   )

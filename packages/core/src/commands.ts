@@ -22,6 +22,8 @@ export interface LiveCommands {
 export interface DataCommands {
   getSong: { args: { id: string }; result: Song }
   saveSong: { args: { id: string; cues: Cues }; result: null }
+  addSong: { args: { title: string; artist: string; lyrics: string; linesPerSlide: number }; result: string }
+  deleteSong: { args: { id: string }; result: null }
   favSong: { args: { id: string; on: boolean }; result: null }
   generateAll: { args: None; result: number }
   syncSongs: { args: None; result: number }

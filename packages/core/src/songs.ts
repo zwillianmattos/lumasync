@@ -2,6 +2,13 @@ import type { Cues, Look, Song, SongSummary } from './types.ts'
 
 export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
+/** Splits lyrics into slides. Blank lines always start a new slide. */
+export function splitLyrics(text: string, linesPerSlide: number): string[] {
+  const stanzas = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((s) => s.split('\n').map((l) => l.trim()).filter(Boolean))
+  return stanzas.flatMap((lines) =>
+    Array.from({ length: Math.ceil(lines.length / linesPerSlide) }, (_, i) => lines.slice(i * linesPerSlide, (i + 1) * linesPerSlide).join('\n')))
+}
+
 /** Indexes of all blocks with the same text as block `i`. */
 export function sameBlocks(blocks: string[], i: number): number[] {
   const key = norm(blocks[i] ?? '')

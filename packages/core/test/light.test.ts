@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { Engine, type RenderInput } from '../src/engine.ts'
 import { addressProblems, decodeFixture, encodeFixture, evalLook, MODES } from '../src/light.ts'
 import { seedDb } from '../src/seed.ts'
-import { effectiveLooks, findBlock, generateCues, remapCues, sameBlocks } from '../src/songs.ts'
+import { effectiveLooks, findBlock, generateCues, remapCues, sameBlocks, splitLyrics } from '../src/songs.ts'
 import type { Look } from '../src/types.ts'
 import { cleanDb, cleanHost, cleanLook } from '../src/validate.ts'
 
@@ -92,4 +92,9 @@ test('rejects invalid data and accepts a valid backup', () => {
   assert.equal(cleanHost('http://192.168.0.10:8091/'), '192.168.0.10:8091')
   assert.deepEqual(cleanDb(JSON.parse(JSON.stringify(db))), db)
   assert.throws(() => cleanDb({ version: 1 }))
+})
+
+test('splits lyrics by blank lines and lines per slide', () => {
+  assert.deepEqual(splitLyrics('a\r\nb\r\nc\r\n \r\n\r\nd\n', 2), ['a\nb', 'c', 'd'])
+  assert.deepEqual(splitLyrics(' \n\n', 2), [])
 })

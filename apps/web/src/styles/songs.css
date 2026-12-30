@@ -6,3 +6,5 @@
 .block small{font-size:13px;font-weight:400;color:#a3adb8;width:28px;flex-shrink:0;padding-top:6px}.block p{margin:0;white-space:pre-line}
 .dots{display:flex;gap:4px;padding:4px 10px;border-radius:999px;background:rgba(17,20,24,.55)}.dots i{width:9px;height:9px;border-radius:50%}
 .strip{display:flex;gap:4px;height:6px}.strip i{flex:1;border-radius:3px}
+.lyrics-in{height:auto;min-height:420px;padding:12px 14px;line-height:1.5;resize:vertical}
+.slides{margin:0;padding:0 0 0 28px;display:flex;flex-direction:column;gap:10px;max-height:520px;overflow-y:auto;white-space:pre-line;font-size:14px}.slides li::marker{color:var(--mute)}

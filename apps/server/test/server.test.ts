@@ -188,6 +188,17 @@ test('rejects foreign origins, foreign hosts and path traversal', async () => {
   assert.notEqual(code, 200)
 })
 
+test('adds a song, plays it and deletes it from the events', async () => {
+  await assert.rejects(c.call('addSong', { title: 'Nova', artist: '', lyrics: ' ', linesPerSlide: 2 }), /Cole a letra/)
+  const id = await c.call('addSong', { title: 'Nova', artist: '', lyrics: 'um\ndois\n\ntrês', linesPerSlide: 2 }) as string
+  await c.call('simSong', { id })
+  await until(() => c.live.song?.id === id && c.live.text === 'um\ndois' && c.live.blockCount === 2, 'música nova')
+  await c.call('saveEvent', { event: { id: 'e1', name: 'E', date: '2030-01-01', songIds: [id, 'demo-1'], model: false } })
+  await c.call('deleteSong', { id })
+  assert.ok(!c.db.songs.some((s) => s.id === id))
+  assert.deepEqual(c.db.events.find((e) => e.id === 'e1')!.songIds, ['demo-1'])
+})
+
 test('Art-Net packet', () => {
   const p = artDmx(new Uint8Array(512).fill(9), 3)
   assert.equal(p.length, 530)

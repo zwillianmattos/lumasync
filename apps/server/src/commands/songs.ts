@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
 import { generateCues, norm, remapCues } from '@lumasync/core/songs.ts'
 import type { Song } from '@lumasync/core/types.ts'
-import { cleanCues } from '@lumasync/core/validate.ts'
+import { cleanCues, cleanNewSong } from '@lumasync/core/validate.ts'
 import { fetchSongs } from '../holyrics.ts'
 import type { Context, DataHandlers } from './types.ts'
+
+const byTitle = (songs: Song[]) => songs.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
 
 function mergeSongs(songs: Song[], incoming: Pick<Song, 'id' | 'title' | 'artist' | 'blocks'>[]): Song[] {
   const known = new Map(songs.map((s) => [s.id, s]))
@@ -15,10 +18,10 @@ function mergeSongs(songs: Song[], incoming: Pick<Song, 'id' | 'title' | 'artist
     }
     Object.assign(old, n)
   }
-  return [...known.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
+  return byTitle([...known.values()])
 }
 
-type Names = 'getSong' | 'saveSong' | 'favSong' | 'generateAll' | 'syncSongs'
+type Names = 'getSong' | 'addSong' | 'deleteSong' | 'saveSong' | 'favSong' | 'generateAll' | 'syncSongs'
 
 export function songCommands({ store, live, lyrics }: Context): Pick<DataHandlers, Names> {
   return {
@@ -29,6 +32,17 @@ export function songCommands({ store, live, lyrics }: Context): Pick<DataHandler
       s.tag = Object.keys(s.cues).length ? 'Personalizada' : 'Sem perfil'
       s.changed = false
       if (live.song?.id === s.id) lyrics.follow()
+    },
+    addSong: (a) => {
+      const id = `manual-${randomUUID()}`
+      const song = cleanNewSong(a)
+      store.db.songs = byTitle([...store.db.songs, { ...song, id, cues: generateCues(id, song.blocks), tag: 'Automática', favorite: false, changed: false }])
+      return id
+    },
+    deleteSong: (a) => {
+      const { id } = store.song(a.id)
+      store.db.songs = store.db.songs.filter((s) => s.id !== id)
+      store.db.events = store.db.events.map((e) => ({ ...e, songIds: e.songIds.filter((x) => x !== id) }))
     },
     favSong: (a) => { store.song(a.id).favorite = a.on === true },
     generateAll: () => {
