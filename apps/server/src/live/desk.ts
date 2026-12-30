@@ -9,7 +9,7 @@ const IDENTIFY_MS = 4000
 
 export const initialLive = (): Live => ({
   auto: true, look: DEFAULT_LOOK, sceneId: NEUTRAL_SCENE, blackout: false, master: 85, levels: { altar: 100, par: 100, publico: 100 },
-  overrides: {}, testing: false, song: null, block: -1, blockCount: 0, text: '', nextText: '',
+  overrides: {}, testing: false, song: null, block: -1, blockCount: 0, text: '', nextText: '', slideColors: [],
   holyrics: { ok: false, text: 'Conectando' }, output: { ok: false, text: 'Iniciando' },
 })
 

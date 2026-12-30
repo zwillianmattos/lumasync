@@ -20,6 +20,7 @@ export function settingsCommands({ store, live, lyrics, output }: Context): Pick
       store.db.settings = next
       output.configure(next)
       if (next.holyricsMode !== old.holyricsMode || next.holyricsHost !== old.holyricsHost || next.holyricsToken !== old.holyricsToken) lyrics.connect()
+      else if (next.noCue !== old.noCue) lyrics.follow()
     },
     newPin: (_, c) => {
       if (!c.local) throw new Error('Troque o PIN no computador')

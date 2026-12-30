@@ -1,3 +1,4 @@
+import { simulatedColors } from '@lumasync/core/slide-color.ts'
 import type { Live } from '@lumasync/core/types.ts'
 import { int } from '@lumasync/core/validate.ts'
 import type { Slide } from '../holyrics.ts'
@@ -8,11 +9,13 @@ export class Simulator {
   private store: Store
   private live: Live
   private onSlide: (s: Slide) => void
+  private onColors: (colors: string[]) => void
 
-  constructor(store: Store, live: Live, onSlide: (s: Slide) => void) {
+  constructor(store: Store, live: Live, onSlide: (s: Slide) => void, onColors: (colors: string[]) => void) {
     this.store = store
     this.live = live
     this.onSlide = onSlide
+    this.onColors = onColors
   }
 
   reset(): void { this.position = null }
@@ -41,6 +44,7 @@ export class Simulator {
   private show(): void {
     const { songId, index } = this.position!
     const { id, title, blocks } = this.store.song(songId)
+    this.onColors(simulatedColors(blocks, index))
     this.onSlide({ songId: id, title, number: index + 1, total: blocks.length, text: blocks[index] ?? '', nextText: blocks[index + 1] ?? '' })
   }
 }

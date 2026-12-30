@@ -87,6 +87,13 @@ const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, ma
 export const cleanSlideTexts = (v: unknown): string[] =>
   (Array.isArray(v) ? v : []).map((s: Raw | null) => clip(s?.text, MAX_BLOCK_LENGTH))
 
+/** Holyrics `GetColorMap` items as `#rrggbb`. */
+export const cleanColorMap = (v: unknown): string[] =>
+  (Array.isArray(v) ? v.slice(0, 16) : []).flatMap((c: Raw | null) => {
+    const hex = typeof c?.hex === 'string' ? c.hex.replace(/^#/, '') : ''
+    return /^[0-9a-f]{6}$/i.test(hex) ? [`#${hex.toLowerCase()}`] : []
+  })
+
 /** Holyrics song within the limits of `cleanSong`. Returns null without a usable id. */
 export function cleanHolyricsSong(v: unknown): Pick<Song, 'id' | 'title' | 'artist' | 'blocks'> | null {
   if (!v || typeof v !== 'object') return null
@@ -133,7 +140,7 @@ export function cleanSettings(v: unknown): Settings {
     holyricsMode: oneOf(o.holyricsMode, ['simulado', 'real'] as const, 'Holyrics'), holyricsHost: cleanHost(o.holyricsHost),
     holyricsToken: str(o.holyricsToken, 300, 'Token').trim(), output: oneOf(o.output, ['emulador', 'artnet'] as const, 'Saída'),
     artnetHost: cleanHost(o.artnetHost).split(':')[0], pinEnabled: o.pinEnabled === true, pin,
-    fade: oneOf(o.fade, ['corte', 'suave'] as const, 'Transição'), noCue: oneOf(o.noCue, ['manter', 'gerar', 'frente'] as const, 'Sem cena'),
+    fade: oneOf(o.fade, ['corte', 'suave'] as const, 'Transição'), noCue: oneOf(o.noCue, ['manter', 'gerar', 'slide', 'frente'] as const, 'Sem cena'),
     maxIntensity: int(o.maxIntensity, 0, 100, 'Intensidade'), neutralOnLost: o.neutralOnLost === true, confirmBlackout: o.confirmBlackout === true,
   }
 }

@@ -66,6 +66,22 @@ test('slide change updates the DMX output', async () => {
   assert.equal(c.live.block, 2)
 })
 
+test('slide colours drive songs without a custom profile', async () => {
+  await c.call('setSettings', { patch: { noCue: 'slide' } })
+  const id = await c.call('addSong', { title: 'Cores', artist: '', lyrics: 'a\n\nb', linesPerSlide: 1 }) as string
+  await c.call('simSong', { id })
+  await until(() => c.live.song?.id === id && c.live.look.par === 3 && c.live.look.altar === 2, 'azul e roxo')
+  await c.call('simStep', { by: 1 })
+  await until(() => c.live.look.par === 6 || c.live.look.par === 0, 'cor do slide 2')
+  await c.call('saveSong', { id, cues: { 0: { altar: 5, par: 5, publico: -1, fx: 0, speed: 50 } } })
+  await until(() => c.live.look.par === 5, 'perfil personalizado')
+  await c.call('deleteSong', { id })
+  await c.call('setSettings', { patch: { noCue: 'manter' } })
+  await c.call('simSong', { id: 'demo-2' })
+  await c.call('simStep', { by: 1 })
+  await c.call('simStep', { by: 1 })
+})
+
 test('manual change disables auto mode, setAuto resumes it', async () => {
   await c.call('triggerScene', { id: 'verde' })
   await until(() => c.live.auto === false && c.frame[2] === 255 && c.frame[1] === 0, 'verde')
@@ -122,6 +138,7 @@ test('restarts the output process after a crash', async () => {
 test('Holyrics sync, slide change and connection loss', async () => {
   let current: object | null = null
   const seen: string[] = []
+  let background = 'verde'
   const answer: RequestListener = (req, res) => {
     let body = ''
     req.on('data', (d) => { body += d }).on('end', () => {
@@ -130,6 +147,8 @@ test('Holyrics sync, slide change and connection loss', async () => {
       if (url.searchParams.get('token') !== 'abc') return res.end(JSON.stringify({ status: 'error', error: 'invalid token' }))
       const slides = [{ number: 1, text: 'um' }, { number: 2, text: 'dois' }, { number: 3, text: 'um' }]
       if (url.pathname.endsWith('GetSongs')) return res.end(JSON.stringify({ status: 'ok', data: [{ id: '9', title: 'Real', artist: 'X', slides: slides.slice(0, 2), order: '1,2,1' }] }))
+      if (url.pathname.endsWith('GetCurrentBackground')) return res.end(JSON.stringify({ status: 'ok', data: { id: background, type: 'theme' } }))
+      if (url.pathname.endsWith('GetColorMap')) return res.end(JSON.stringify({ status: 'ok', data: Array(8).fill({ hex: JSON.parse(body).source === 'verde' ? '00FF00' : '808080' }) }))
       res.end(JSON.stringify({ status: 'ok', data: current && { ...current, ...(JSON.parse(body).include_slides ? { slides } : {}) } }))
     })
   }
@@ -145,6 +164,18 @@ test('Holyrics sync, slide change and connection loss', async () => {
   await c.call('setAuto', { on: true })
   current = { id: 'p1', song_id: '9', type: 'song', name: 'Real', slide_number: 2, total_slides: 3, slide_type: 'default' }
   await until(() => c.live.text === 'dois' && c.frame[1] === 255 && c.frame[2] === 0, 'vermelho no slide 2')
+  assert.ok(!seen.some((p) => p.endsWith('GetColorMap')))
+  await c.call('setSettings', { patch: { noCue: 'slide' } })
+  await until(() => c.live.slideColors.length === 8, 'cores do slide')
+  assert.equal(c.live.look.altar, 0)
+  current = { ...current, song_id: 'fora', slide_number: 1 }
+  await until(() => c.live.look.par === 5, 'verde do slide')
+  background = 'cinza'
+  await until(() => c.live.slideColors[0] === '#808080', 'fundo trocado no mesmo slide')
+  assert.equal(c.live.look.par, 5)
+  await c.call('setSettings', { patch: { noCue: 'manter' } })
+  current = { ...current, song_id: '9', slide_number: 2 }
+  await until(() => c.live.look.altar === 0, 'perfil personalizado')
   current = { ...current, slide_type: 'blank' }
   await new Promise((r) => setTimeout(r, 400))
   assert.equal(c.live.look.altar, 0)

@@ -28,6 +28,11 @@ export function LivePage() {
             {l.nextText && <div className="next">Próximo: {l.nextText}</div>}
           </div>
         ) : <span className="mute">{sim ? 'Toque numa música para começar.' : 'Abra uma música no Holyrics.'}</span>}
+        {l.song && db!.settings.noCue === 'slide' && (
+          <div className="row small mute">Cor do slide
+            {l.slideColors.length ? <span className="slide-colors">{l.slideColors.map((c, i) => <i key={i} style={{ background: c }} />)}</span> : <span>não disponível</span>}
+          </div>
+        )}
         <SimControls />
         <Stage fixtures={db!.fixtures} read={(f) => decodeFixture(currentFrame(), f, f.address)} />
       </section>

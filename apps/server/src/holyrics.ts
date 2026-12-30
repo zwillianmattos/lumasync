@@ -1,5 +1,5 @@
 import type { LinkStatus, Settings, Song } from '@lumasync/core/types.ts'
-import { cleanHolyricsSong, cleanSlideTexts } from '@lumasync/core/validate.ts'
+import { cleanColorMap, cleanHolyricsSong, cleanSlideTexts } from '@lumasync/core/validate.ts'
 
 export interface Slide {
   songId: string
@@ -15,6 +15,15 @@ interface Presentation {
   id?: string; song_id?: string; type?: string; name?: string
   slide_number?: number; total_slides?: number; slide_type?: string; slides?: unknown
 }
+
+interface Handlers {
+  onSlide: (s: Slide | null) => void
+  onStatus: (s: LinkStatus) => void
+  onColors: (colors: string[]) => void
+  wantsColors: () => boolean
+}
+
+const COLOR_CHECK_MS = 2000
 
 type Conn = Pick<Settings, 'holyricsHost' | 'holyricsToken'>
 
@@ -39,10 +48,17 @@ async function call<T>(c: Conn, action: string, body: object, timeout = 2000): P
   return json.data as T
 }
 
-export async function testHolyrics(c: Conn): Promise<string> {
+export async function testHolyrics(c: Conn & Pick<Settings, 'noCue'>): Promise<string> {
   await call(c, 'GetCurrentPresentation', {})
+  if (c.noCue === 'slide') {
+    const background = await call<{ id?: unknown } | null>(c, 'GetCurrentBackground', {})
+    if (background) await readColorMap(c, background.id)
+  }
   return 'Conectado'
 }
+
+const readColorMap = async (c: Conn, source: unknown): Promise<string[]> =>
+  cleanColorMap(await call(c, 'GetColorMap', { type: 'background', source }))
 
 export async function fetchSongs(c: Conn): Promise<Pick<Song, 'id' | 'title' | 'artist' | 'blocks'>[]> {
   const list = await call<unknown>(c, 'GetSongs', {}, 60_000)
@@ -56,13 +72,15 @@ export class HolyricsClient {
   private slides: string[] = []
   private slidesKey = ''
   private conn: Conn
-  private onSlide: (s: Slide | null) => void
-  private onStatus: (s: LinkStatus) => void
+  private on: Handlers
+  private colorsBusy = false
+  private colorsSlide = ''
+  private colorsAt = 0
+  private colorsSource = ''
 
-  constructor(conn: Conn, onSlide: (s: Slide | null) => void, onStatus: (s: LinkStatus) => void) {
+  constructor(conn: Conn, on: Handlers) {
     this.conn = { ...conn }
-    this.onSlide = onSlide
-    this.onStatus = onStatus
+    this.on = on
     void this.loop()
   }
 
@@ -76,14 +94,37 @@ export class HolyricsClient {
     try {
       const slide = await this.read()
       if (this.stopped) return
-      this.onStatus({ ok: true, text: 'Conectado' })
-      this.onSlide(slide)
+      this.on.onStatus({ ok: true, text: 'Conectado' })
+      this.on.onSlide(slide)
+      if (slide && this.on.wantsColors()) void this.checkColors(slide)
     } catch (e) {
       if (this.stopped) return
-      this.onStatus({ ok: false, text: (e as Error).message })
+      this.on.onStatus({ ok: false, text: (e as Error).message })
       wait = 1000
     }
     this.timer = setTimeout(() => void this.loop(), wait)
+  }
+
+  /** Reads the background on slide change and every COLOR_CHECK_MS, and its colours once per background and song. */
+  private async checkColors(s: Slide): Promise<void> {
+    const slide = `${s.songId}|${s.number}`
+    if (this.colorsBusy || (slide === this.colorsSlide && Date.now() - this.colorsAt < COLOR_CHECK_MS)) return
+    this.colorsBusy = true
+    this.colorsSlide = slide
+    this.colorsAt = Date.now()
+    try {
+      const background = await call<{ id?: unknown } | null>(this.conn, 'GetCurrentBackground', {})
+      const source = `${s.songId}|${background?.id}`
+      if (!background || source === this.colorsSource) return
+      const colors = await readColorMap(this.conn, background.id)
+      if (this.stopped) return
+      this.colorsSource = source
+      this.on.onColors(colors)
+    } catch {
+      // Slide sync does not depend on colours. The next check retries.
+    } finally {
+      this.colorsBusy = false
+    }
   }
 
   private async read(): Promise<Slide | null> {

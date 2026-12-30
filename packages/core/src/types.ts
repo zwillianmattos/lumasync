@@ -88,7 +88,7 @@ export interface Settings {
   pinEnabled: boolean
   pin: string
   fade: 'corte' | 'suave'
-  noCue: 'manter' | 'gerar' | 'frente'
+  noCue: 'manter' | 'gerar' | 'slide' | 'frente'
   maxIntensity: number
   neutralOnLost: boolean
   confirmBlackout: boolean
@@ -126,6 +126,8 @@ export interface Live {
   blockCount: number
   text: string
   nextText: string
+  /** Slide background colours, `#rrggbb`. */
+  slideColors: string[]
   holyrics: LinkStatus
   output: LinkStatus
 }

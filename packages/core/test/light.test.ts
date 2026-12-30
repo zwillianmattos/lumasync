@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import { Engine, type RenderInput } from '../src/engine.ts'
 import { addressProblems, decodeFixture, encodeFixture, evalLook, MODES } from '../src/light.ts'
 import { seedDb } from '../src/seed.ts'
+import { lookFromColors } from '../src/slide-color.ts'
 import { effectiveLooks, findBlock, generateCues, remapCues, sameBlocks, splitLyrics } from '../src/songs.ts'
 import type { Look } from '../src/types.ts'
-import { cleanDb, cleanHost, cleanLook } from '../src/validate.ts'
+import { cleanColorMap, cleanDb, cleanHost, cleanLook } from '../src/validate.ts'
 
 const red: Look = { altar: 0, par: 0, publico: -1, fx: 0, speed: 50 }
 const blue: Look = { altar: 3, par: 3, publico: -1, fx: 0, speed: 50 }
@@ -97,4 +98,12 @@ test('rejects invalid data and accepts a valid backup', () => {
 test('splits lyrics by blank lines and lines per slide', () => {
   assert.deepEqual(splitLyrics('a\r\nb\r\nc\r\n \r\n\r\nd\n', 2), ['a\nb', 'c', 'd'])
   assert.deepEqual(splitLyrics(' \n\n', 2), [])
+})
+
+test('maps slide colours to the palette', () => {
+  assert.deepEqual(lookFromColors(['#0000ff', '#0000ff', '#ff0000']), { altar: 0, par: 3, publico: 6, fx: 0, speed: 40 })
+  assert.equal(lookFromColors(['#00ff00'])!.altar, 5)
+  assert.equal(lookFromColors(['#ffffff', '#808080', '#000000', '#0a0000']), null)
+  assert.equal(lookFromColors([]), null)
+  assert.deepEqual(cleanColorMap([{ hex: '0000FF' }, { hex: 'x' }, null, { hex: '#00ff00' }]), ['#0000ff', '#00ff00'])
 })

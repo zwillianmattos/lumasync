@@ -1,3 +1,4 @@
+import { lookFromColors } from '@lumasync/core/slide-color.ts'
 import { effectiveLooks, findBlock, generateCues } from '@lumasync/core/songs.ts'
 import type { LinkStatus, Live } from '@lumasync/core/types.ts'
 import { HolyricsClient, type Slide } from '../holyrics.ts'
@@ -22,13 +23,14 @@ export class LyricsFollower {
     this.live = live
     this.desk = desk
     this.changed = changed
-    this.simulator = new Simulator(store, live, (s) => this.onSlide(s))
+    this.simulator = new Simulator(store, live, (s) => this.onSlide(s), (c) => this.onColors(c))
   }
 
   connect(): void {
     this.stop()
     this.lostSince = 0
     this.simulator.reset()
+    this.live.slideColors = []
     const { settings } = this.store.db
     if (settings.holyricsMode === 'simulado') {
       this.live.holyrics = { ok: true, text: 'Simulador ligado' }
@@ -36,7 +38,10 @@ export class LyricsFollower {
       return
     }
     this.live.holyrics = { ok: false, text: 'Conectando' }
-    this.holyrics = new HolyricsClient(settings, (s) => this.onSlide(s), (s) => this.onStatus(s))
+    this.holyrics = new HolyricsClient(settings, {
+      onSlide: (s) => this.onSlide(s), onStatus: (s) => this.onStatus(s), onColors: (c) => this.onColors(c),
+      wantsColors: () => this.store.db.settings.noCue === 'slide',
+    })
   }
 
   stop(): void {
@@ -62,6 +67,8 @@ export class LyricsFollower {
     if (!l.auto || !l.song) return
     const { songs, settings } = this.store.db
     const song = songs.find((s) => s.id === l.song!.id)
+    const slideLook = settings.noCue === 'slide' ? lookFromColors(l.slideColors) : null
+    if (slideLook && song?.tag !== 'Personalizada') return this.desk.apply(slideLook, null)
     if (song && l.block >= 0) {
       const look = effectiveLooks(song.blocks.length, song.cues)[l.block]
       if (look) return this.desk.apply(look, null)
@@ -70,6 +77,7 @@ export class LyricsFollower {
         if (made) return this.desk.apply(made, null)
       }
     }
+    if (slideLook) return this.desk.apply(slideLook, null)
     if (settings.noCue === 'frente') this.desk.applyNeutral()
   }
 
@@ -81,6 +89,13 @@ export class LyricsFollower {
       if (back) this.follow()
     } else this.lostSince ||= Date.now()
     if (s.ok !== this.live.holyrics.ok || s.text !== this.live.holyrics.text) { this.live.holyrics = s; this.changed() }
+  }
+
+  private onColors(colors: string[]): void {
+    if (colors.join() === this.live.slideColors.join()) return
+    this.live.slideColors = colors
+    if (this.store.db.settings.noCue === 'slide') this.follow()
+    this.changed()
   }
 
   private onSlide(s: Slide | null): void {
